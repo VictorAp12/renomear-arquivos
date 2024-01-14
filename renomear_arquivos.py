@@ -50,7 +50,7 @@ class App:
 
         self.root.configure(bg=estilo.lookup("TFrame", "background"))
         self.root.title("Renomear arquivos")
-        self.root.geometry("600x400")
+        self.root.geometry("500x410")
 
         # deixa responsivo
         # self.root.grid_rowconfigure(0, weight=1)
@@ -60,7 +60,7 @@ class App:
         self.pasta_selecionada = ttk.Label(
             self.root, text="Selecione a pasta dos arquivos"
         )
-        self.pasta_selecionada.grid(row=0, column=0, pady=5)
+        self.pasta_selecionada.grid(row=0, column=0, padx=10, pady=5, sticky="w")
 
         # caminho padrão da pasta
         self.caminho = os.path.abspath("./arquivos")
@@ -71,27 +71,47 @@ class App:
             text="Caminho da pasta dos arquivos",
             command=self.abrir_dialogo,
         )
-        self.botao_abrir.grid(row=0, column=1, padx=10, pady=5)
+        self.botao_abrir.grid(row=0, column=1, padx=10, pady=5, sticky="we")
 
         # label e campo para o texto a ser encontrado
         self.label_encontrar = ttk.Label(
             self.root, text="Texto para encontrar nos arquivos:", justify="left"
         )
-        self.label_encontrar.grid(row=1, column=0)
+        self.label_encontrar.grid(row=1, column=0, padx=10, sticky="w")
 
         self.entry_encontrar = ttk.Entry(self.root)
         self.entry_encontrar.insert(0, ".DVR")
-        self.entry_encontrar.grid(row=1, column=1, padx=10, pady=10)
+        self.entry_encontrar.grid(row=1, column=1, padx=10, pady=10, sticky="we")
+
+        # label e combobox para o texto a ser substituído
+        self.label_substituir = ttk.Label(
+            self.root,
+            text="Tipo de substituição:",
+            justify="left",
+        )
+        self.label_substituir.grid(row=2, column=0, padx=10, sticky="w")
+
+        self.opcoes_substituir = [
+            "Substituir encontrar por",
+            "Substituir do encontrar até o final por",
+        ]
+        self.combobox_substituir = ttk.Combobox(
+            self.root, values=self.opcoes_substituir, width=30, state="readonly"
+        )
+        self.combobox_substituir.grid(
+            row=3, column=0, columnspan=2, padx=10, sticky="w"
+        )
+        self.combobox_substituir.set("Substituir encontrar por")
 
         # label e campo para o texto a ser substituído
-        self.label_extensao = ttk.Label(
-            self.root, text="Substituir do encontrar até o final por:", justify="left"
+        self.titulo_entry_substituir = ttk.Label(
+            self.root, text="Texto para substituir:", justify="left"
         )
-        self.label_extensao.grid(row=2, column=0, pady=10)
+        self.titulo_entry_substituir.grid(row=2, column=1, padx=10, sticky="we")
 
-        self.entry_extensao = ttk.Entry(self.root)
-        self.entry_extensao.insert(0, ".mp4")
-        self.entry_extensao.grid(row=2, column=1, padx=10, pady=10)
+        self.entry_substituir = ttk.Entry(self.root)
+        self.entry_substituir.insert(0, "")
+        self.entry_substituir.grid(row=3, column=1, padx=10, pady=10, sticky="we")
 
         # botão para listar os arquivos da pasta selecionada
         self.button_listar_arquivos = ttk.Button(
@@ -99,7 +119,7 @@ class App:
             text="Listar arquivos",
             command=self.listar_arquivos,
         )
-        self.button_listar_arquivos.grid(row=3, column=0, pady=10)
+        self.button_listar_arquivos.grid(row=4, column=0, padx=50, pady=10, sticky="w")
 
         # texto para exibir os arquivos da pasta selecionada
         self.text_listar_arquivos = tk.Text(self.root, height=10, width=50)
@@ -110,7 +130,7 @@ class App:
             text="Renomear",
             command=self.renomear_arquivos,
         )
-        self.button_renomear.grid(row=3, column=1, padx=10, pady=10)
+        self.button_renomear.grid(row=4, column=1, padx=10, pady=10)
 
         # tabela para exibir os nomes antigos e novos
         self.tabela = ttk.Treeview(
@@ -142,7 +162,10 @@ class App:
         if not self.caminho:
             self.pasta_selecionada.config(text="Nenhuma pasta selecionada")
         else:
-            self.pasta_selecionada.config(text="Pasta selecionada: " + self.caminho)
+            self.pasta_selecionada.config(
+                text="Pasta selecionada"
+            )  #: " + self.caminho)
+            self.listar_arquivos()
 
     def pegar_pasta_selecionada(self):
         """
@@ -169,7 +192,7 @@ class App:
             self.tabela.grid_forget()  # "apagar" a tabela
 
             self.text_listar_arquivos.grid(
-                row=4, column=0, columnspan=2, padx=10, pady=10
+                row=5, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
             self.text_listar_arquivos.delete("1.0", tk.END)
 
@@ -179,37 +202,47 @@ class App:
     def renomear_arquivos(self):
         """
         Renomeia arquivos em um diretório específico,
-        substituindo uma substring por uma nova extensão.
+        substituindo uma substring por uma nova.
         Cria uma tabela Treeview para exibir os nomes antigos e novos dos arquivos,
         usando tkinter.
 
         Parâmetros:
-            caminho (str): O caminho para o diretório que contém os arquivos.
-            encontrar (str): A substring a ser substituída nos nomes dos arquivos.
-            extensao (str): A nova extensão a ser adicionada aos nomes dos arquivos.
+            None
 
         Retorna:
             None
         """
 
-        if self.caminho and self.entry_encontrar.get() and self.entry_extensao.get():
+        if (
+            self.caminho
+            and self.entry_encontrar.get()
+            and self.combobox_substituir.get()
+        ):
             self.text_listar_arquivos.grid_forget()  # "apagar" o texto de listagem de arquivos
 
+            self.tabela.delete(*self.tabela.get_children())
             self.tabela.grid(
-                row=4, column=0, columnspan=2, padx=10, pady=10, sticky="ew"
+                row=5, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
 
             for arquivo in os.listdir(self.caminho):
                 caminho_completo = os.path.join(self.caminho, arquivo)
 
                 # o que o programa vai encontrar para substituir
-                posicao_parentesis = arquivo.find(self.entry_encontrar.get())
+                posicao_elemento = arquivo.find(self.entry_encontrar.get())
 
-                if posicao_parentesis != -1:
-                    novo_nome = arquivo[:posicao_parentesis].strip()
+                if posicao_elemento != -1:
+                    if self.combobox_substituir.get() == "Substituir encontrar por":
+                        novo_nome = arquivo.replace(
+                            self.entry_encontrar.get(), self.entry_substituir.get()
+                        )
 
-                    # o programa vai substituir aquilo e colocar isso no final do nome do arquivo
-                    novo_nome += str(self.entry_extensao.get())
+                    else:
+                        novo_nome = arquivo[:posicao_elemento].strip()
+
+                        # o programa vai substituir aquilo e
+                        # colocar isso no final do nome do arquivo
+                        novo_nome += str(self.entry_substituir.get())
 
                     if not novo_nome == arquivo:
                         self.tabela.insert("", "end", values=(arquivo, novo_nome))
