@@ -197,7 +197,8 @@ class App:
             self.text_listar_arquivos.delete("1.0", tk.END)
 
             for arquivo in os.listdir(self.caminho):
-                self.text_listar_arquivos.insert("end", arquivo + "\n")
+                if os.path.isfile(arquivo):
+                    self.text_listar_arquivos.insert("end", arquivo + "\n")
 
     def renomear_arquivos(self):
         """

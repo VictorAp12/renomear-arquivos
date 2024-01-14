@@ -1,4 +1,4 @@
 venv
-dist
 build
-renomear_arquivos.spec
+Renomear Arquivos.spec
+pyinstaller.txt
