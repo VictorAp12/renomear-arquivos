@@ -92,16 +92,16 @@ class App:
         self.label_substituir.grid(row=2, column=0, padx=10, sticky="w")
 
         self.opcoes_substituir = [
-            "Substituir encontrar por",
-            "Substituir do encontrar até o final por",
+            "Substituir o que encontrar por",
+            "Substituir o que encontrar até o final por",
         ]
         self.combobox_substituir = ttk.Combobox(
-            self.root, values=self.opcoes_substituir, width=30, state="readonly"
+            self.root, values=self.opcoes_substituir, width=35, state="readonly"
         )
         self.combobox_substituir.grid(
             row=3, column=0, columnspan=2, padx=10, sticky="w"
         )
-        self.combobox_substituir.set("Substituir encontrar por")
+        self.combobox_substituir.set("Substituir o que encontrar por")
 
         # label e campo para o texto a ser substituído
         self.titulo_entry_substituir = ttk.Label(
@@ -110,7 +110,7 @@ class App:
         self.titulo_entry_substituir.grid(row=2, column=1, padx=10, sticky="we")
 
         self.entry_substituir = ttk.Entry(self.root)
-        self.entry_substituir.insert(0, "")
+        self.entry_substituir.insert(0, ".mp4")
         self.entry_substituir.grid(row=3, column=1, padx=10, pady=10, sticky="we")
 
         # botão para listar os arquivos da pasta selecionada
@@ -233,7 +233,10 @@ class App:
                 posicao_elemento = arquivo.find(self.entry_encontrar.get())
 
                 if posicao_elemento != -1:
-                    if self.combobox_substituir.get() == "Substituir encontrar por":
+                    if (
+                        self.combobox_substituir.get()
+                        == "Substituir o que encontrar por"
+                    ):
                         novo_nome = arquivo.replace(
                             self.entry_encontrar.get(), self.entry_substituir.get()
                         )
