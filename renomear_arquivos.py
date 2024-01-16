@@ -50,7 +50,7 @@ class App:
 
         self.root.configure(bg=estilo.lookup("TFrame", "background"))
         self.root.title("Renomear arquivos")
-        self.root.geometry("500x410")
+        self.root.geometry("500x450")
 
         # deixa responsivo
         # self.root.grid_rowconfigure(0, weight=1)
@@ -113,13 +113,33 @@ class App:
         self.entry_substituir.insert(0, ".mp4")
         self.entry_substituir.grid(row=3, column=1, padx=10, pady=10, sticky="we")
 
+        # label e botão toggle para ativar ou não renomear e listar arquivos de subpastas também
+        self.renomear_subpastas = False
+
+        self.label_toggle_button = ttk.Label(
+            self.root, text="Listar e renomear arquivos de subpastas"
+        )
+        self.label_toggle_button.grid(row=4, column=0, padx=10, sticky="w")
+
+        self.toggle_foto = tk.PhotoImage(
+            file="button_off.png",
+        )
+        self.toggle_button = tk.Button(
+            self.root,
+            image=self.toggle_foto,
+            bg=estilo.lookup("TFrame", "background"),
+            border=0,
+            command=self.on,
+        )
+        self.toggle_button.grid(row=4, column=1, pady=10)
+
         # botão para listar os arquivos da pasta selecionada
         self.button_listar_arquivos = ttk.Button(
             self.root,
             text="Listar arquivos",
             command=self.listar_arquivos,
         )
-        self.button_listar_arquivos.grid(row=4, column=0, padx=50, pady=10, sticky="w")
+        self.button_listar_arquivos.grid(row=5, column=0, padx=50, pady=10, sticky="w")
 
         # texto para exibir os arquivos da pasta selecionada
         self.text_listar_arquivos = tk.Text(self.root, height=10, width=50)
@@ -130,7 +150,7 @@ class App:
             text="Renomear",
             command=self.renomear_arquivos,
         )
-        self.button_renomear.grid(row=4, column=1, padx=10, pady=10)
+        self.button_renomear.grid(row=5, column=1, padx=10, pady=10)
 
         # tabela para exibir os nomes antigos e novos
         self.tabela = ttk.Treeview(
@@ -139,6 +159,16 @@ class App:
 
         self.tabela.heading("Nome antigo", text="Nome antigo")
         self.tabela.heading("Nome atual", text="Nome atual")
+
+    def off(self):
+        self.toggle_foto.config(file="button_off.png")
+        self.toggle_button.config(command=self.on)
+        self.renomear_subpastas = False
+
+    def on(self):
+        self.toggle_foto.config(file="button_on.png")
+        self.toggle_button.config(command=self.off)
+        self.renomear_subpastas = True
 
     def abrir_dialogo(self):
         """
@@ -192,13 +222,20 @@ class App:
             self.tabela.grid_forget()  # "apagar" a tabela
 
             self.text_listar_arquivos.grid(
-                row=5, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
+                row=6, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
             self.text_listar_arquivos.delete("1.0", tk.END)
 
-            for arquivo in os.listdir(self.caminho):
-                if os.path.isfile(os.path.join(self.caminho, arquivo)):
-                    self.text_listar_arquivos.insert("end", arquivo + "\n")
+            if not self.renomear_subpastas:
+                for arquivo in os.listdir(self.caminho):
+                    if os.path.isfile(os.path.join(self.caminho, arquivo)):
+                        self.text_listar_arquivos.insert("end", arquivo + "\n")
+
+            else:
+                for root, _, arquivos in os.walk(self.caminho):
+                    for arquivo in arquivos:
+                        if os.path.isfile(os.path.join(root, arquivo)):
+                            self.text_listar_arquivos.insert("end", arquivo + "\n")
 
     def renomear_arquivos(self):
         """
@@ -223,40 +260,51 @@ class App:
 
             self.tabela.delete(*self.tabela.get_children())
             self.tabela.grid(
-                row=5, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
+                row=6, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
 
-            for arquivo in os.listdir(self.caminho):
-                if not os.path.isfile(os.path.join(self.caminho, arquivo)):
+            lista_arquivos = []
+            if not self.renomear_subpastas:
+                for arquivo in os.listdir(self.caminho):
+                    if os.path.isfile(os.path.join(self.caminho, arquivo)):
+                        lista_arquivos.append([self.caminho, arquivo])
+
+            else:
+                for root, _, arquivos in os.walk(self.caminho):
+                    for arquivo in arquivos:
+                        if os.path.isfile(os.path.join(root, arquivo)):
+                            lista_arquivos.append([root, arquivo])
+
+            for caminho, arquivo in lista_arquivos:
+                if not os.path.isfile(os.path.join(caminho, arquivo)):
                     continue
 
-                caminho_completo = os.path.join(self.caminho, arquivo)
+                caminho_completo = os.path.join(caminho, arquivo)
 
                 # o que o programa vai encontrar para substituir
                 posicao_elemento = arquivo.find(self.entry_encontrar.get())
 
-                if posicao_elemento != -1:
-                    if (
-                        self.combobox_substituir.get()
-                        == "Substituir o que encontrar por"
-                    ):
-                        novo_nome = arquivo.replace(
-                            self.entry_encontrar.get(), self.entry_substituir.get()
-                        )
+                if posicao_elemento == -1:
+                    continue
 
-                    else:
-                        novo_nome = arquivo[:posicao_elemento].strip()
+                if self.combobox_substituir.get() == "Substituir o que encontrar por":
+                    novo_nome = arquivo.replace(
+                        self.entry_encontrar.get(), self.entry_substituir.get()
+                    )
 
-                        # o programa vai substituir aquilo e
-                        # colocar isso no final do nome do arquivo
-                        novo_nome += str(self.entry_substituir.get())
+                else:
+                    novo_nome = arquivo[:posicao_elemento].strip()
 
-                    if not novo_nome == arquivo:
-                        self.tabela.insert("", "end", values=(arquivo, novo_nome))
+                    # o programa vai substituir aquilo e
+                    # colocar isso no final do nome do arquivo
+                    novo_nome += str(self.entry_substituir.get())
 
-                        novo_caminho = os.path.join(self.caminho, novo_nome)
+                if not novo_nome == arquivo:
+                    self.tabela.insert("", "end", values=(arquivo, novo_nome))
 
-                        os.rename(caminho_completo, novo_caminho)
+                    novo_caminho = os.path.join(caminho, novo_nome)
+
+                    os.rename(caminho_completo, novo_caminho)
 
 
 if __name__ == "__main__":
