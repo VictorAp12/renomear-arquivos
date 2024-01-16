@@ -96,7 +96,7 @@ class App:
             "Substituir o que encontrar até o final por",
         ]
         self.combobox_substituir = ttk.Combobox(
-            self.root, values=self.opcoes_substituir, width=35, state="readonly"
+            self.root, values=self.opcoes_substituir, width=36, state="readonly"
         )
         self.combobox_substituir.grid(
             row=3, column=0, columnspan=2, padx=10, sticky="w"
@@ -197,7 +197,7 @@ class App:
             self.text_listar_arquivos.delete("1.0", tk.END)
 
             for arquivo in os.listdir(self.caminho):
-                if os.path.isfile(arquivo):
+                if os.path.isfile(os.path.join(self.caminho, arquivo)):
                     self.text_listar_arquivos.insert("end", arquivo + "\n")
 
     def renomear_arquivos(self):
@@ -227,6 +227,9 @@ class App:
             )
 
             for arquivo in os.listdir(self.caminho):
+                if not os.path.isfile(os.path.join(self.caminho, arquivo)):
+                    continue
+
                 caminho_completo = os.path.join(self.caminho, arquivo)
 
                 # o que o programa vai encontrar para substituir
