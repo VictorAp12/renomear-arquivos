@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 
 from ttkthemes import ThemedStyle
 
@@ -160,6 +160,9 @@ class App:
         self.tabela.heading("Nome antigo", text="Nome antigo")
         self.tabela.heading("Nome atual", text="Nome atual")
 
+        # scrollbar da tabela
+        self.scrollbar = tk.Scrollbar(self.root, command=self.tabela.yview)
+
     def off(self):
         self.toggle_foto.config(file="button_off.png")
         self.toggle_button.config(command=self.on)
@@ -169,6 +172,11 @@ class App:
         self.toggle_foto.config(file="button_on.png")
         self.toggle_button.config(command=self.off)
         self.renomear_subpastas = True
+        messagebox.showinfo(
+            "Atenção",
+            "Ao ativar está opção os arquivos de subpastas serão listados e renomeados!\n"
+            "Isso pode demorar muito ou fazer ações indesejadas!",
+        )
 
     def abrir_dialogo(self):
         """
@@ -221,6 +229,12 @@ class App:
         if self.caminho:
             self.tabela.grid_forget()  # "apagar" a tabela
 
+            # scroll para a lista de arquivos
+            scrollbar = tk.Scrollbar(self.root, command=self.text_listar_arquivos.yview)
+            scrollbar.grid(row=6, column=2, padx=10, pady=10, sticky="ns")
+
+            self.text_listar_arquivos.config(yscrollcommand=scrollbar.set)
+
             self.text_listar_arquivos.grid(
                 row=6, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
@@ -262,6 +276,9 @@ class App:
             self.tabela.grid(
                 row=6, column=0, columnspan=2, padx=10, pady=10, sticky="wesn"
             )
+            self.tabela.configure(yscrollcommand=self.scrollbar.set)
+
+            self.scrollbar.grid(row=6, column=2, padx=10, pady=10, sticky="ns")
 
             lista_arquivos = []
             if not self.renomear_subpastas:
